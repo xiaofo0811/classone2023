@@ -1,0 +1,3393 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>班级积分管理系统</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        /* 样式代码保持不变 */
+        :root {
+            --primary-color: #00f3ff;
+            --secondary-color: #7b42f6;
+            --accent-color: #b44cff;
+            --dark-bg: #0a0a16;
+            --card-bg: rgba(16, 18, 37, 0.8);
+            --text-color: #e0e0ff;
+            --border-color: #2a2a4a;
+            --success-color: #00ff9d;
+            --warning-color: #ffcc00;
+            --danger-color: #ff375f;
+            --chinese-color: #ff6b6b;
+            --math-color: #4ecdc4;
+            --english-color: #45b7d1;
+            --physics-color: #96ceb4;
+            --chemistry-color: #feca57;
+            --politics-color: #ff9ff3;
+            --history-color: #54a0ff;
+            --pe-color: #1dd1a1;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background-color: var(--dark-bg);
+            color: var(--text-color);
+            line-height: 1.6;
+            height: 100vh;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(123, 66, 246, 0.1) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(0, 243, 255, 0.1) 0%, transparent 20%),
+                radial-gradient(circle at 50% 50%, rgba(180, 76, 255, 0.05) 0%, transparent 50%);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                linear-gradient(90deg, transparent 98%, rgba(123, 66, 246, 0.1) 100%),
+                linear-gradient(0deg, transparent 98%, rgba(123, 66, 246, 0.1) 100%);
+            background-size: 20px 20px;
+            pointer-events: none;
+            z-index: -1;
+        }
+        
+        .container {
+            max-width: 100vw;
+            height: 100vh;
+            margin: 0 auto;
+            padding: 15px;
+            display: grid;
+            grid-template-columns: 1fr 280px;
+            grid-template-rows: auto auto 1fr;
+            gap: 15px;
+            overflow: hidden;
+        }
+        
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            grid-column: 1;
+            grid-row: 3;
+            overflow: hidden;
+        }
+        
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            height: 100%;
+            grid-column: 2;
+            grid-row: 2 / span 2;
+            overflow-y: auto;
+        }
+        
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 10px;
+            grid-column: 1 / span 2;
+            grid-row: 1;
+            background: rgba(16, 18, 37, 0.7);
+            border-radius: 10px;
+            padding: 10px 20px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.2);
+            border: 1px solid rgba(0, 243, 255, 0.2);
+        }
+        
+        .logo h1 {
+            font-size: 1.8rem;
+            background: linear-gradient(90deg, var(--primary-color), var(--accent-color));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 15px rgba(0, 243, 255, 0.5);
+            letter-spacing: 1px;
+            font-weight: 700;
+        }
+        
+        .time-display {
+            text-align: right;
+        }
+        
+        .countdown {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--warning-color);
+            text-shadow: 0 0 10px rgba(255, 204, 0, 0.5);
+        }
+        
+        .current-time {
+            font-size: 0.9rem;
+            color: #aaa;
+        }
+        
+        .admin-login-top {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .admin-login-top button {
+            padding: 8px 16px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: var(--dark-bg);
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.8rem;
+            transition: all 0.3s;
+            box-shadow: 0 0 10px rgba(0, 243, 255, 0.3);
+        }
+        
+        .admin-login-top button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.5);
+        }
+        
+        .notification-top {
+            grid-column: 1 / span 2;
+            grid-row: 2;
+            background: rgba(16, 18, 37, 0.7);
+            border: 1px solid rgba(0, 243, 255, 0.2);
+            border-radius: 8px;
+            padding: 8px 16px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.1);
+            height: 40px;
+            margin-bottom: 10px;
+            backdrop-filter: blur(5px);
+        }
+        
+        .notification-marquee {
+            white-space: nowrap;
+            animation: marquee 25s linear infinite;
+        }
+        
+        @keyframes marquee {
+            0% { transform: translateX(100%); }
+            100% { transform: translateX(-100%); }
+        }
+        
+        .dashboard-card {
+            background: var(--card-bg);
+            border-radius: 10px;
+            padding: 15px;
+            border: 1px solid rgba(0, 243, 255, 0.2);
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.1);
+            backdrop-filter: blur(5px);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        
+        .dashboard-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 0 25px rgba(0, 243, 255, 0.2);
+        }
+        
+        .dashboard-title {
+            font-size: 1rem;
+            margin-bottom: 10px;
+            color: var(--primary-color);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            text-shadow: 0 0 5px rgba(0, 243, 255, 0.5);
+        }
+        
+        .dashboard-content {
+            max-height: 120px;
+            overflow-y: auto;
+            font-size: 0.85rem;
+        }
+        
+        .dashboard-content p {
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .dashboard-content p:last-child {
+            border-bottom: none;
+        }
+        
+        .search-section {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .search-box {
+            display: flex;
+            width: 100%;
+        }
+        
+        .search-box input {
+            flex: 1;
+            padding: 10px 12px;
+            background: rgba(10, 12, 28, 0.7);
+            border: 1px solid rgba(0, 243, 255, 0.3);
+            border-radius: 6px 0 0 6px;
+            color: var(--text-color);
+            font-size: 0.85rem;
+            outline: none;
+            transition: all 0.3s;
+        }
+        
+        .search-box input:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 10px rgba(0, 243, 255, 0.3);
+        }
+        
+        .search-box button {
+            padding: 10px 16px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: var(--dark-bg);
+            border: none;
+            border-radius: 0 6px 6px 0;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+            font-size: 0.85rem;
+        }
+        
+        .search-box button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 10px rgba(0, 243, 255, 0.5);
+        }
+        
+        .groups-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 8px;
+            height: 100%;
+            overflow-y: auto;
+            padding-bottom: 10px;
+        }
+        
+        .group-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.1);
+            border: 1px solid rgba(0, 243, 255, 0.2);
+            transition: transform 0.3s, box-shadow 0.3s;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            cursor: pointer;
+            backdrop-filter: blur(5px);
+            height: 100%;
+            overflow-y: auto;
+        }
+        
+        .group-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 0 30px rgba(0, 243, 255, 0.3);
+        }
+        
+        .group-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary-color), var(--accent-color));
+        }
+        
+        .group-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(0, 243, 255, 0.05), rgba(123, 66, 246, 0.05));
+            z-index: -1;
+        }
+        
+        .group-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .group-name {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            text-shadow: 0 0 5px rgba(0, 243, 255, 0.5);
+        }
+        
+        .group-score {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--warning-color);
+            text-shadow: 0 0 5px rgba(255, 204, 0, 0.5);
+        }
+        
+        .members-list {
+            list-style: none;
+            margin-top: 10px;
+            flex: 1;
+            overflow-y: auto;
+            max-height: 200px;
+        }
+        
+        .member {
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .member:last-child {
+            border-bottom: none;
+        }
+        
+        .member-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+        
+        .member-name {
+            font-weight: bold;
+            font-size: 0.85rem;
+        }
+        
+        .member-score {
+            font-weight: bold;
+            color: var(--warning-color);
+            font-size: 0.85rem;
+        }
+        
+        .member-details {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 4px;
+            font-size: 0.7rem;
+        }
+        
+        .member-detail {
+            text-align: center;
+            padding: 3px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 3px;
+        }
+        
+        .score-breakdown {
+            display: grid;
+            grid-template-rows: repeat(2, 1fr);
+            gap: 8px;
+            margin-top: 10px;
+        }
+        
+        .score-row {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+        
+        .score-item {
+            text-align: center;
+            padding: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 6px;
+            font-size: 0.75rem;
+            transition: all 0.2s;
+        }
+        
+        .score-item:hover {
+            background: rgba(255, 255, 255, 0.08);
+            transform: translateY(-2px);
+        }
+        
+        .score-value {
+            font-weight: bold;
+            margin-top: 3px;
+        }
+        
+        .learning-score {
+            color: var(--primary-color);
+        }
+        
+        .discipline-score {
+            color: var(--success-color);
+        }
+        
+        .dormitory-score {
+            color: var(--accent-color);
+        }
+        
+        .hygiene-score {
+            color: var(--warning-color);
+        }
+        
+        .subject-scores {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 6px;
+            margin-top: 10px;
+        }
+        
+        .subject-score {
+            text-align: center;
+            padding: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 4px;
+            font-size: 0.7rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .subject-score:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: scale(1.05);
+        }
+        
+        .chinese-score {
+            color: var(--chinese-color);
+        }
+        
+        .math-score {
+            color: var(--math-color);
+        }
+        
+        .english-score {
+            color: var(--english-color);
+        }
+        
+        .physics-score {
+            color: var(--physics-color);
+        }
+        
+        .chemistry-score {
+            color: var(--chemistry-color);
+        }
+        
+        .admin-section {
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 10px;
+            border: 1px solid rgba(0, 243, 255, 0.2);
+            order: 1;
+            backdrop-filter: blur(5px);
+        }
+        
+        .admin-title {
+            font-size: 1rem;
+            margin-bottom: 10px;
+            color: var(--primary-color);
+            text-shadow: 0 0 5px rgba(0, 243, 255, 0.5);
+        }
+        
+        .admin-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        
+        .admin-btn {
+            padding: 8px 12px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: var(--dark-bg);
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.75rem;
+            transition: all 0.3s;
+            box-shadow: 0 0 10px rgba(0, 243, 255, 0.2);
+        }
+        
+        .admin-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.4);
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 10, 22, 0.9);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(5px);
+            overflow-y: auto;
+        }
+        
+        .modal-content {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 800px;
+            border: 1px solid rgba(0, 243, 255, 0.3);
+            box-shadow: 0 0 30px rgba(0, 243, 255, 0.2);
+            backdrop-filter: blur(10px);
+            max-height: 90vh;
+            overflow-y: auto;
+            margin: 20px 0;
+        }
+        
+        .modal-title {
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+            color: var(--primary-color);
+            text-shadow: 0 0 5px rgba(0, 243, 255, 0.5);
+            border-bottom: 1px solid rgba(0, 243, 255, 0.2);
+            padding-bottom: 10px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            font-size: 0.85rem;
+            color: var(--primary-color);
+        }
+        
+        .form-group input, .form-group textarea, .form-group select {
+            width: 100%;
+            padding: 10px;
+            background: rgba(10, 12, 28, 0.7);
+            border: 1px solid rgba(0, 243, 255, 0.3);
+            border-radius: 6px;
+            color: var(--text-color);
+            font-size: 0.85rem;
+            transition: all 0.3s;
+        }
+        
+        .form-group input:focus, .form-group textarea:focus, .form-group select:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 10px rgba(0, 243, 255, 0.3);
+        }
+        
+        .form-group textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+        
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+            font-size: 0.85rem;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: var(--dark-bg);
+            box-shadow: 0 0 10px rgba(0, 243, 255, 0.3);
+        }
+        
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-color);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.4);
+        }
+        
+        .student-details {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 12px;
+            border: 1px solid rgba(0, 243, 255, 0.3);
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90%;
+            max-width: 800px;
+            max-height: 90vh;
+            overflow-y: auto;
+            z-index: 100;
+            box-shadow: 0 0 30px rgba(0, 243, 255, 0.3);
+            backdrop-filter: blur(10px);
+        }
+        
+        .student-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(0, 243, 255, 0.2);
+        }
+        
+        .student-name {
+            font-size: 1.6rem;
+            color: var(--primary-color);
+            text-shadow: 0 0 5px rgba(0, 243, 255, 0.5);
+        }
+        
+        .student-group {
+            font-size: 1rem;
+            color: #aaa;
+        }
+        
+        .student-scores {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+        }
+        
+        .score-card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            transition: transform 0.2s;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .score-card:hover {
+            transform: translateY(-3px);
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 0 10px rgba(0, 243, 255, 0.2);
+        }
+        
+        .score-card h3 {
+            margin-bottom: 10px;
+            color: #aaa;
+            font-size: 0.9rem;
+        }
+        
+        .score-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+        
+        /* 组员详情模态框样式 */
+        .group-members-modal .modal-content {
+            max-width: 900px;
+        }
+        
+        .members-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        
+        .members-table th, .members-table td {
+            padding: 10px 12px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .members-table th {
+            background-color: rgba(255, 255, 255, 0.05);
+            color: var(--primary-color);
+            font-weight: bold;
+        }
+        
+        .members-table tr:hover {
+            background-color: rgba(255, 255, 255, 0.03);
+        }
+        
+        .rank-badge {
+            display: inline-block;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 24px;
+            font-weight: bold;
+            font-size: 0.8rem;
+        }
+        
+        .rank-1 {
+            background: linear-gradient(135deg, gold, #ffcc00);
+            color: #000;
+        }
+        
+        .rank-2 {
+            background: linear-gradient(135deg, silver, #c0c0c0);
+            color: #000;
+        }
+        
+        .rank-3 {
+            background: linear-gradient(135deg, #cd7f32, #b08d57);
+            color: #fff;
+        }
+        
+        .rank-other {
+            background-color: rgba(255, 255, 255, 0.1);
+            color: var(--text-color);
+        }
+        
+        /* 学科成绩模态框样式 */
+        .subject-scores-modal .modal-content {
+            max-width: 700px;
+        }
+        
+        .subject-scores-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        
+        .subject-scores-table th, .subject-scores-table td {
+            padding: 10px 12px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .subject-scores-table th {
+            background-color: rgba(255, 255, 255, 0.05);
+            color: var(--primary-color);
+            font-weight: bold;
+        }
+        
+        .subject-scores-table tr:hover {
+            background-color: rgba(255, 255, 255, 0.03);
+        }
+        
+        /* 小组分类成绩模态框样式 */
+        .group-category-modal .modal-content {
+            max-width: 800px;
+        }
+        
+        .category-tabs {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 15px;
+            overflow-x: auto;
+            padding-bottom: 5px;
+        }
+        
+        .category-tab {
+            padding: 8px 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            white-space: nowrap;
+            transition: all 0.2s;
+        }
+        
+        .category-tab.active {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: var(--dark-bg);
+        }
+        
+        .category-content {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .category-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .category-table th, .category-table td {
+            padding: 10px 12px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .category-table th {
+            background-color: rgba(255, 255, 255, 0.05);
+            color: var(--primary-color);
+            font-weight: bold;
+        }
+        
+        .category-table tr:hover {
+            background-color: rgba(255, 255, 255, 0.03);
+        }
+        
+        .editable-score {
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        .editable-score:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .edit-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        /* 个人英雄榜样式 */
+        .leaderboard-section {
+            background: var(--card-bg);
+            border-radius: 10px;
+            padding: 15px;
+            border: 1px solid rgba(0, 243, 255, 0.2);
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.1);
+            backdrop-filter: blur(5px);
+            margin-top: 10px;
+            order: 2;
+        }
+        
+        .leaderboard-title {
+            font-size: 1rem;
+            margin-bottom: 10px;
+            color: var(--primary-color);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            text-shadow: 0 0 5px rgba(0, 243, 255, 0.5);
+        }
+        
+        .leaderboard-content {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .leaderboard-item {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            transition: background 0.2s;
+        }
+        
+        .leaderboard-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        
+        .leaderboard-rank {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-right: 10px;
+            flex-shrink: 0;
+        }
+        
+        .rank-1-bg {
+            background: linear-gradient(135deg, gold, #ffcc00);
+            color: #000;
+        }
+        
+        .rank-2-bg {
+            background: linear-gradient(135deg, silver, #c0c0c0);
+            color: #000;
+        }
+        
+        .rank-3-bg {
+            background: linear-gradient(135deg, #cd7f32, #b08d57);
+            color: #fff;
+        }
+        
+        .rank-other-bg {
+            background-color: rgba(255, 255, 255, 0.1);
+            color: var(--text-color);
+        }
+        
+        .leaderboard-info {
+            flex: 1;
+        }
+        
+        .leaderboard-student-name {
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+        
+        .leaderboard-student-score {
+            font-size: 0.8rem;
+            color: var(--warning-color);
+        }
+        
+        .leaderboard-details {
+            font-size: 0.7rem;
+            color: #aaa;
+            margin-top: 3px;
+        }
+        
+        /* 文件上传样式 */
+        .file-upload {
+            margin-bottom: 15px;
+        }
+        
+        .file-upload-label {
+            display: block;
+            padding: 10px 15px;
+            background: rgba(10, 12, 28, 0.7);
+            border: 1px dashed rgba(0, 243, 255, 0.3);
+            border-radius: 6px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .file-upload-label:hover {
+            border-color: var(--primary-color);
+            background: rgba(0, 243, 255, 0.05);
+        }
+        
+        .file-upload-input {
+            display: none;
+        }
+        
+        .file-info {
+            margin-top: 10px;
+            font-size: 0.8rem;
+            color: #aaa;
+        }
+        
+        /* 滚动条样式 */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: var(--primary-color);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent-color);
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 1200px) {
+            .container {
+                grid-template-columns: 1fr;
+                height: auto;
+                overflow-y: auto;
+            }
+            
+            .sidebar {
+                grid-row: 3;
+                grid-template-columns: 1fr 1fr;
+            }
+            
+            .groups-container {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            
+            .subject-scores {
+                grid-template-columns: repeat(5, 1fr);
+            }
+            
+            .student-scores {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+        
+        @media (max-width: 768px) {
+            header {
+                flex-direction: column;
+                gap: 12px;
+                text-align: center;
+            }
+            
+            .groups-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .student-scores {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .admin-actions {
+                flex-direction: column;
+            }
+            
+            .score-breakdown {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .subject-scores {
+                grid-template-columns: repeat(5, 1fr);
+            }
+            
+            .member-details {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .sidebar {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .student-scores {
+                grid-template-columns: 1fr;
+            }
+            
+            .subject-scores {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <h1><i class="fas fa-rocket"></i> 班级积分管理系统</h1>
+            </div>
+            <div class="time-display">
+                <div class="countdown" id="countdown">距离中考: 000天00时00分00秒</div>
+                <div class="current-time" id="current-time"></div>
+            </div>
+            <div class="admin-login-top">
+                <button id="login-btn"><i class="fas fa-sign-in-alt"></i> 管理员登录</button>
+                <button id="logout-btn" style="display: none;"><i class="fas fa-sign-out-alt"></i> 退出</button>
+            </div>
+        </header>
+        
+        <div class="notification-top">
+            <div class="notification-marquee" id="notification-marquee">
+                欢迎使用班级积分管理系统！系统已更新至最新版本，新增Excel成绩上传和个人英雄榜功能。请各位同学积极表现，为小组争光！
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <div class="groups-container" id="groups-container">
+                <!-- 8个小组将通过JavaScript动态生成 -->
+            </div>
+        </div>
+        
+        <div class="sidebar">
+            <div class="dashboard-card">
+                <h2 class="dashboard-title"><i class="fas fa-bullhorn"></i> 表彰区域</h2>
+                <div class="dashboard-content" id="commendation-content">
+                    <p>第5组在本次月考中表现优异，获得"学习之星"称号！</p>
+                    <p>许旖轩同学在数学竞赛中获得一等奖！</p>
+                    <p>第2组寝室卫生连续三周获得满分！</p>
+                    <p>李林希同学在英语演讲比赛中获得第二名！</p>
+                </div>
+            </div>
+            
+            <div class="dashboard-card">
+                <h2 class="dashboard-title"><i class="fas fa-bell"></i> 通知区域</h2>
+                <div class="dashboard-content" id="notification-content">
+                    <p>下周将进行期中考试，请同学们认真复习！</p>
+                    <p>班级卫生值日表已更新，请相关同学注意。</p>
+                    <p>学校将于下周五举行运动会，请各小组做好准备。</p>
+                    <p>请各小组长于本周五前提交小组学习计划。</p>
+                </div>
+            </div>
+            
+            <div class="dashboard-card search-section">
+                <h2 class="dashboard-title"><i class="fas fa-search"></i> 学生查询</h2>
+                <div class="search-box">
+                    <input type="text" id="search-input" placeholder="输入学生姓名查询积分...">
+                    <button id="search-btn">查询</button>
+                </div>
+            </div>
+            
+            <!-- 修改为个人英雄榜区域 -->
+            <div class="leaderboard-section">
+                <h2 class="leaderboard-title"><i class="fas fa-trophy"></i> 个人英雄榜</h2>
+                <div class="leaderboard-content" id="leaderboard-content">
+                    <!-- 个人英雄榜内容将通过JavaScript动态生成 -->
+                </div>
+            </div>
+            
+            <div class="admin-section" id="admin-section" style="display: none;">
+                <h2 class="admin-title"><i class="fas fa-user-cog"></i> 后台管理</h2>
+                <div class="admin-actions">
+                    <button class="admin-btn" id="view-all-scores-btn"><i class="fas fa-table"></i> 查看全班成绩</button>
+                    <button class="admin-btn" id="export-scores-btn"><i class="fas fa-file-export"></i> 导出成绩</button>
+                    <button class="admin-btn" id="upload-scores-btn"><i class="fas fa-file-upload"></i> 上传成绩</button>
+                    <button class="admin-btn" id="reset-scores-btn"><i class="fas fa-undo"></i> 重置数据</button>
+                    <button class="admin-btn" id="manage-members-btn"><i class="fas fa-user-friends"></i> 管理组员</button>
+                    <button class="admin-btn" id="edit-commendation-btn"><i class="fas fa-award"></i> 编辑表彰</button>
+                    <button class="admin-btn" id="edit-notification-btn"><i class="fas fa-bell"></i> 编辑通知</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="student-details" id="student-details">
+        <!-- 学生详情将通过JavaScript动态生成 -->
+    </div>
+    
+    <!-- 登录模态框 -->
+    <div class="modal" id="login-modal">
+        <div class="modal-content">
+            <h2 class="modal-title"><i class="fas fa-sign-in-alt"></i> 管理员登录</h2>
+            <div class="form-group">
+                <label for="username">用户名</label>
+                <input type="text" id="username" placeholder="请输入用户名">
+            </div>
+            <div class="form-group">
+                <label for="password">密码</label>
+                <input type="password" id="password" placeholder="请输入密码">
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" id="cancel-login">取消</button>
+                <button class="btn btn-primary" id="confirm-login">登录</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 上传成绩模态框 -->
+    <div class="modal" id="upload-scores-modal">
+        <div class="modal-content">
+            <h2 class="modal-title"><i class="fas fa-file-upload"></i> 上传成绩</h2>
+            <div class="form-group">
+                <label>上传Excel文件</label>
+                <div class="file-upload">
+                    <label for="excel-file" class="file-upload-label">
+                        <i class="fas fa-cloud-upload-alt"></i> 点击选择Excel文件
+                    </label>
+                    <input type="file" id="excel-file" class="file-upload-input" accept=".xlsx, .xls">
+                    <div class="file-info" id="file-info">未选择文件</div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="upload-group">选择小组</label>
+                <select id="upload-group">
+                    <option value="all">全部小组</option>
+                    <option value="1">第1组</option>
+                    <option value="2">第2组</option>
+                    <option value="3">第3组</option>
+                    <option value="4">第4组</option>
+                    <option value="5">第5组</option>
+                    <option value="6">第6组</option>
+                    <option value="7">第7组</option>
+                    <option value="8">第8组</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Excel格式说明</label>
+                <div style="background: rgba(255,255,255,0.05); padding: 10px; border-radius: 6px; font-size: 0.8rem;">
+                    <p>Excel文件应包含以下列：</p>
+                    <p>姓名、语文、数学、英语、物理、化学、政治、历史、体育、常规、寝室、卫生</p>
+                    <p>第一行应为标题行，数据从第二行开始</p>
+                    <p><a href="#" id="download-template" style="color: var(--primary-color);">下载Excel模板</a></p>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" id="cancel-upload">取消</button>
+                <button class="btn btn-primary" id="confirm-upload">上传并更新</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 组员详情模态框 -->
+    <div class="modal group-members-modal" id="group-members-modal">
+        <div class="modal-content">
+            <h2 class="modal-title" id="group-members-title"><i class="fas fa-users"></i> 第1组成员详情</h2>
+            <table class="members-table" id="members-table">
+                <thead>
+                    <tr>
+                        <th>排名</th>
+                        <th>姓名</th>
+                        <th>总分</th>
+                        <th>语文</th>
+                        <th>数学</th>
+                        <th>英语</th>
+                        <th>物理</th>
+                        <th>化学</th>
+                        <th>政治</th>
+                        <th>历史</th>
+                        <th>体育</th>
+                        <th>常规</th>
+                        <th>寝室</th>
+                        <th>卫生</th>
+                    </tr>
+                </thead>
+                <tbody id="members-table-body">
+                    <!-- 组员数据将通过JavaScript动态生成 -->
+                </tbody>
+            </table>
+            <div class="edit-actions" id="edit-actions" style="display: none;">
+                <button class="btn btn-secondary" id="revert-changes">还原更改</button>
+                <button class="btn btn-primary" id="save-changes">保存更改</button>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" id="close-group-members">关闭</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 学科成绩模态框 -->
+    <div class="modal subject-scores-modal" id="subject-scores-modal">
+        <div class="modal-content">
+            <h2 class="modal-title" id="subject-scores-title"><i class="fas fa-book"></i> 第1组语文成绩</h2>
+            <table class="subject-scores-table" id="subject-scores-table">
+                <thead>
+                    <tr>
+                        <th>排名</th>
+                        <th>姓名</th>
+                        <th id="subject-score-header">语文成绩</th>
+                        <th>班级排名</th>
+                    </tr>
+                </thead>
+                <tbody id="subject-scores-table-body">
+                    <!-- 学科成绩数据将通过JavaScript动态生成 -->
+                </tbody>
+            </table>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" id="close-subject-scores">关闭</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 小组分类成绩模态框 -->
+    <div class="modal group-category-modal" id="group-category-modal">
+        <div class="modal-content">
+            <h2 class="modal-title" id="group-category-title"><i class="fas fa-chart-bar"></i> 第1组分类成绩</h2>
+            <div class="category-tabs" id="category-tabs">
+                <!-- 分类标签将通过JavaScript动态生成 -->
+            </div>
+            <div class="category-content" id="category-content">
+                <!-- 分类内容将通过JavaScript动态生成 -->
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" id="close-group-category">关闭</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 全班成绩模态框 -->
+    <div class="modal" id="all-scores-modal">
+        <div class="modal-content">
+            <h2 class="modal-title"><i class="fas fa-table"></i> 全班成绩总览</h2>
+            <div class="category-tabs" id="all-scores-tabs">
+                <!-- 分类标签将通过JavaScript动态生成 -->
+            </div>
+            <div class="category-content" id="all-scores-content">
+                <!-- 全班成绩内容将通过JavaScript动态生成 -->
+            </div>
+            <div class="edit-actions" id="all-scores-edit-actions" style="display: none;">
+                <button class="btn btn-secondary" id="revert-all-changes">还原更改</button>
+                <button class="btn btn-primary" id="save-all-changes">保存更改</button>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" id="close-all-scores">关闭</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 编辑表彰内容模态框 -->
+    <div class="modal" id="commendation-modal">
+        <div class="modal-content">
+            <h2 class="modal-title"><i class="fas fa-award"></i> 编辑表彰内容</h2>
+            <div class="form-group">
+                <label for="commendation-text">表彰内容 (每行一条)</label>
+                <textarea id="commendation-text" placeholder="请输入表彰内容，每行一条"></textarea>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" id="cancel-commendation">取消</button>
+                <button class="btn btn-primary" id="confirm-commendation">保存</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 编辑通知内容模态框 -->
+    <div class="modal" id="notification-modal">
+        <div class="modal-content">
+            <h2 class="modal-title"><i class="fas fa-bell"></i> 编辑通知内容</h2>
+            <div class="form-group">
+                <label for="notification-text">通知内容 (每行一条)</label>
+                <textarea id="notification-text" placeholder="请输入通知内容，每行一条"></textarea>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" id="cancel-notification">取消</button>
+                <button class="btn btn-primary" id="confirm-notification">保存</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // 模拟数据 - 修改为8个小组
+        const groupsData = [
+            {
+                id: 1,
+                name: "第1组",
+                score: 285,
+                members: [
+                    { name: "许旖轩", score: 58, chinese: 12, math: 10, english: 11, physics: 10, chemistry: 9, politics: 8, history: 9, pe: 9, discipline: 15, dormitory: 13, hygiene: 13 },
+                    { name: "赖心怡", score: 57, chinese: 11, math: 12, english: 10, physics: 9, chemistry: 10, politics: 9, history: 8, pe: 8, discipline: 14, dormitory: 13, hygiene: 13 },
+                    { name: "李思曈", score: 56, chinese: 10, math: 11, english: 12, physics: 10, chemistry: 9, politics: 8, history: 9, pe: 9, discipline: 14, dormitory: 13, hygiene: 13 },
+                    { name: "邵梓桓", score: 57, chinese: 11, math: 10, english: 11, physics: 9, chemistry: 10, politics: 9, history: 8, pe: 8, discipline: 14, dormitory: 13, hygiene: 13 },
+                    { name: "蒋函轩", score: 57, chinese: 10, math: 12, english: 10, physics: 10, chemistry: 9, politics: 8, history: 9, pe: 9, discipline: 13, dormitory: 13, hygiene: 13 }
+                ],
+                learning: 85,
+                discipline: 70,
+                dormitory: 65,
+                hygiene: 65,
+                chinese: 54,
+                math: 55,
+                english: 54,
+                physics: 48,
+                chemistry: 47,
+                politics: 42,
+                history: 43,
+                pe: 43
+            },
+            {
+                id: 2,
+                name: "第2组",
+                score: 249, // 更新总分，移除了李广铭
+                members: [
+                    { name: "佟书颖", score: 62, chinese: 13, math: 12, english: 13, physics: 10, chemistry: 10, politics: 9, history: 10, pe: 10, discipline: 15, dormitory: 14, hygiene: 14 },
+                    { name: "于继涵", score: 63, chinese: 12, math: 13, english: 12, physics: 11, chemistry: 10, politics: 10, history: 9, pe: 9, discipline: 15, dormitory: 14, hygiene: 14 },
+                    { name: "聂瑞吉", score: 61, chinese: 13, math: 12, english: 12, physics: 10, chemistry: 9, politics: 9, history: 10, pe: 10, discipline: 15, dormitory: 14, hygiene: 14 },
+                    { name: "朱雨昕", score: 62, chinese: 12, math: 13, english: 13, physics: 10, chemistry: 10, politics: 10, history: 9, pe: 9, discipline: 15, dormitory: 14, hygiene: 14 },
+                    { name: "杨雯宇", score: 61, chinese: 13, math: 12, english: 12, physics: 9, chemistry: 10, politics: 9, history: 10, pe: 10, discipline: 15, dormitory: 14, hygiene: 14 }
+                    // 移除了李广铭
+                ],
+                learning: 79, // 更新学习总分
+                discipline: 75,
+                dormitory: 70,
+                hygiene: 70,
+                chinese: 65,
+                math: 65,
+                english: 64,
+                physics: 50,
+                chemistry: 48,
+                politics: 47,
+                history: 47,
+                pe: 47
+            },
+            {
+                id: 3,
+                name: "第3组",
+                score: 270,
+                members: [
+                    { name: "李林希", score: 55, chinese: 11, math: 10, english: 12, physics: 9, chemistry: 8, politics: 8, history: 8, pe: 8, discipline: 13, dormitory: 13, hygiene: 12 },
+                    { name: "黄煜婷", score: 54, chinese: 10, math: 11, english: 11, physics: 8, chemistry: 9, politics: 9, history: 7, pe: 7, discipline: 13, dormitory: 13, hygiene: 12 },
+                    { name: "魏文臻", score: 54, chinese: 11, math: 10, english: 10, physics: 9, chemistry: 8, politics: 8, history: 8, pe: 8, discipline: 13, dormitory: 13, hygiene: 12 },
+                    { name: "汤晋豪", score: 53, chinese: 10, math: 11, english: 10, physics: 8, chemistry: 9, politics: 9, history: 7, pe: 7, discipline: 13, dormitory: 13, hygiene: 12 },
+                    { name: "赵俊林", score: 54, chinese: 11, math: 10, english: 11, physics: 9, chemistry: 8, politics: 8, history: 8, pe: 8, discipline: 13, dormitory: 13, hygiene: 12 }
+                ],
+                learning: 80,
+                discipline: 65,
+                dormitory: 65,
+                hygiene: 60,
+                chinese: 53,
+                math: 52,
+                english: 54,
+                physics: 43,
+                chemistry: 42,
+                politics: 42,
+                history: 38,
+                pe: 38
+            },
+            {
+                id: 4,
+                name: "第4组",
+                score: 295,
+                members: [
+                    { name: "高熙文", score: 59, chinese: 12, math: 12, english: 12, physics: 9, chemistry: 10, politics: 9, history: 9, pe: 9, discipline: 14, dormitory: 14, hygiene: 13 },
+                    { name: "谢梓琦", score: 59, chinese: 12, math: 11, english: 12, physics: 10, chemistry: 10, politics: 10, history: 8, pe: 8, discipline: 14, dormitory: 14, hygiene: 13 },
+                    { name: "黄泓捷", score: 59, chinese: 11, math: 12, english: 11, physics: 10, chemistry: 10, politics: 9, history: 9, pe: 9, discipline: 14, dormitory: 14, hygiene: 13 },
+                    { name: "何昊霖", score: 58, chinese: 12, math: 11, english: 11, physics: 9, chemistry: 10, politics: 10, history: 8, pe: 8, discipline: 14, dormitory: 14, hygiene: 13 },
+                    { name: "邱语晨", score: 60, chinese: 12, math: 12, english: 12, physics: 10, chemistry: 10, politics: 9, history: 9, pe: 9, discipline: 14, dormitory: 14, hygiene: 13 }
+                ],
+                learning: 90,
+                discipline: 70,
+                dormitory: 70,
+                hygiene: 65,
+                chinese: 59,
+                math: 58,
+                english: 58,
+                physics: 48,
+                chemistry: 50,
+                politics: 47,
+                history: 43,
+                pe: 43
+            },
+            {
+                id: 5,
+                name: "第5组",
+                score: 256, // 更新总分，移除了万子墨
+                members: [
+                    { name: "缪柠萱", score: 64, chinese: 13, math: 13, english: 13, physics: 11, chemistry: 10, politics: 10, history: 10, pe: 10, discipline: 16, dormitory: 15, hygiene: 14 },
+                    { name: "李锦西", score: 64, chinese: 13, math: 13, english: 13, physics: 11, chemistry: 10, politics: 10, history: 10, pe: 10, discipline: 16, dormitory: 15, hygiene: 14 },
+                    { name: "王晨旭", score: 64, chinese: 13, math: 13, english: 13, physics: 11, chemistry: 10, politics: 10, history: 10, pe: 10, discipline: 16, dormitory: 15, hygiene: 14 },
+                    { name: "潘邱柏溪", score: 64, chinese: 13, math: 13, english: 13, physics: 11, chemistry: 10, politics: 10, history: 10, pe: 10, discipline: 16, dormitory: 15, hygiene: 14 }, // 修改为潘邱柏溪
+                    { name: "朱峻立", score: 64, chinese: 13, math: 13, english: 13, physics: 11, chemistry: 10, politics: 10, history: 10, pe: 10, discipline: 16, dormitory: 15, hygiene: 14 }
+                    // 移除了万子墨
+                ],
+                learning: 80, // 更新学习总分
+                discipline: 80,
+                dormitory: 75,
+                hygiene: 65,
+                chinese: 65,
+                math: 65,
+                english: 65,
+                physics: 55,
+                chemistry: 50,
+                politics: 50,
+                history: 50,
+                pe: 50
+            },
+            {
+                id: 6,
+                name: "第6组",
+                score: 260,
+                members: [
+                    { name: "赵樊", score: 52, chinese: 10, math: 10, english: 10, physics: 8, chemistry: 8, politics: 8, history: 8, pe: 8, discipline: 13, dormitory: 12, hygiene: 12 },
+                    { name: "钟佳栖", score: 52, chinese: 10, math: 10, english: 10, physics: 8, chemistry: 8, politics: 8, history: 8, pe: 8, discipline: 13, dormitory: 12, hygiene: 12 },
+                    { name: "陈淇胜", score: 52, chinese: 10, math: 10, english: 10, physics: 8, chemistry: 8, politics: 8, history: 8, pe: 8, discipline: 13, dormitory: 12, hygiene: 12 },
+                    { name: "梁梓凡", score: 52, chinese: 10, math: 10, english: 10, physics: 8, chemistry: 8, politics: 8, history: 8, pe: 8, discipline: 13, dormitory: 12, hygiene: 12 },
+                    { name: "刘梓欣", score: 52, chinese: 10, math: 10, english: 10, physics: 8, chemistry: 8, politics: 8, history: 8, pe: 8, discipline: 13, dormitory: 12, hygiene: 12 }
+                ],
+                learning: 75,
+                discipline: 65,
+                dormitory: 60,
+                hygiene: 60,
+                chinese: 50,
+                math: 50,
+                english: 50,
+                physics: 40,
+                chemistry: 40,
+                politics: 40,
+                history: 40,
+                pe: 40
+            },
+            {
+                id: 7,
+                name: "第7组",
+                score: 240, // 更新总分，移除了裴国东
+                members: [
+                    { name: "侯博文", score: 60, chinese: 12, math: 12, english: 12, physics: 10, chemistry: 10, politics: 9, history: 9, pe: 9, discipline: 15, dormitory: 14, hygiene: 13 },
+                    { name: "唐晙淏", score: 60, chinese: 12, math: 12, english: 12, physics: 10, chemistry: 10, politics: 9, history: 9, pe: 9, discipline: 15, dormitory: 14, hygiene: 13 },
+                    { name: "朱思宇", score: 60, chinese: 12, math: 12, english: 12, physics: 10, chemistry: 10, politics: 9, history: 9, pe: 9, discipline: 15, dormitory: 14, hygiene: 13 },
+                    { name: "付雅琪", score: 60, chinese: 12, math: 12, english: 12, physics: 10, chemistry: 10, politics: 9, history: 9, pe: 9, discipline: 15, dormitory: 14, hygiene: 13 },
+                    { name: "刘珂妤", score: 60, chinese: 12, math: 12, english: 12, physics: 10, chemistry: 10, politics: 9, history: 9, pe: 9, discipline: 15, dormitory: 14, hygiene: 13 }
+                    // 移除了裴国东
+                ],
+                learning: 75, // 更新学习总分
+                discipline: 75,
+                dormitory: 70,
+                hygiene: 65,
+                chinese: 60,
+                math: 60,
+                english: 60,
+                physics: 50,
+                chemistry: 50,
+                politics: 45,
+                history: 45,
+                pe: 45
+            },
+            {
+                id: 8,
+                name: "第8组",
+                score: 183, // 李广铭、万子墨、裴国东的总分
+                members: [
+                    { name: "李广铭", score: 61, chinese: 12, math: 13, english: 12, physics: 10, chemistry: 9, politics: 10, history: 9, pe: 9, discipline: 15, dormitory: 14, hygiene: 14 },
+                    { name: "万子墨", score: 64, chinese: 13, math: 13, english: 13, physics: 11, chemistry: 10, politics: 10, history: 10, pe: 10, discipline: 16, dormitory: 15, hygiene: 14 },
+                    { name: "裴国东", score: 60, chinese: 12, math: 12, english: 12, physics: 10, chemistry: 10, politics: 9, history: 9, pe: 9, discipline: 15, dormitory: 14, hygiene: 13 }
+                ],
+                learning: 58, // 计算学习总分
+                discipline: 46, // 计算常规总分
+                dormitory: 43, // 计算寝室总分
+                hygiene: 41, // 计算卫生总分
+                chinese: 37, // 计算语文总分
+                math: 38, // 计算数学总分
+                english: 37, // 计算英语总分
+                physics: 31, // 计算物理总分
+                chemistry: 29, // 计算化学总分
+                politics: 29, // 计算政治总分
+                history: 28, // 计算历史总分
+                pe: 28 // 计算体育总分
+            }
+        ];
+
+        // 全局变量
+        let isAdminLoggedIn = false;
+        let originalGroupsData = JSON.parse(JSON.stringify(groupsData)); // 备份原始数据
+        let modifiedGroupsData = JSON.parse(JSON.stringify(groupsData)); // 修改后的数据
+        let hasUnsavedChanges = false;
+
+        // 管理员退出功能
+        function adminLogout() {
+            isAdminLoggedIn = false;
+            
+            // 隐藏管理员功能区
+            document.getElementById('admin-section').style.display = 'none';
+            
+            // 更新登录按钮
+            document.getElementById('login-btn').innerHTML = '<i class="fas fa-sign-in-alt"></i> 管理员登录';
+            document.getElementById('login-btn').style.background = '';
+            
+            // 隐藏退出按钮
+            document.getElementById('logout-btn').style.display = 'none';
+            
+            // 显示登录按钮
+            document.getElementById('login-btn').style.display = 'inline-block';
+            
+            // 如果有未保存的更改，提示用户
+            if (hasUnsavedChanges) {
+                if (confirm('您有未保存的更改，是否在退出前保存？')) {
+                    saveChanges();
+                }
+            }
+            
+            // 重新渲染页面以移除编辑功能
+            const allStudents = calculateClassRanking();
+            renderGroups(allStudents);
+            renderLeaderboard();
+            
+            alert('已成功退出管理员模式！');
+        }
+
+        // 重置所有数据为0
+        function resetAllScores() {
+            if (confirm("确定要将所有小组和学生的分数重置为0吗？此操作不可撤销！")) {
+                modifiedGroupsData.forEach(group => {
+                    group.score = 0;
+                    group.learning = 0;
+                    group.discipline = 0;
+                    group.dormitory = 0;
+                    group.hygiene = 0;
+                    group.chinese = 0;
+                    group.math = 0;
+                    group.english = 0;
+                    group.physics = 0;
+                    group.chemistry = 0;
+                    group.politics = 0;
+                    group.history = 0;
+                    group.pe = 0;
+                    
+                    group.members.forEach(member => {
+                        member.score = 0;
+                        member.chinese = 0;
+                        member.math = 0;
+                        member.english = 0;
+                        member.physics = 0;
+                        member.chemistry = 0;
+                        member.politics = 0;
+                        member.history = 0;
+                        member.pe = 0;
+                        member.discipline = 0;
+                        member.dormitory = 0;
+                        member.hygiene = 0;
+                    });
+                });
+                
+                // 重新渲染页面
+                const allStudents = calculateClassRanking();
+                renderGroups(allStudents);
+                renderLeaderboard();
+                
+                alert("所有数据已成功重置为0！");
+            }
+        }
+
+        // 下载Excel模板
+        function downloadExcelTemplate() {
+            // 创建工作簿
+            const wb = XLSX.utils.book_new();
+            
+            // 创建模板数据
+            const templateData = [
+                ['姓名', '语文', '数学', '英语', '物理', '化学', '政治', '历史', '体育', '常规', '寝室', '卫生'],
+                ['示例学生1', 10, 10, 10, 8, 8, 8, 8, 8, 10, 10, 10],
+                ['示例学生2', 12, 11, 10, 9, 8, 9, 8, 9, 12, 11, 10],
+                ['示例学生3', 11, 12, 11, 8, 9, 8, 9, 8, 11, 12, 11]
+            ];
+            
+            const ws = XLSX.utils.aoa_to_sheet(templateData);
+            XLSX.utils.book_append_sheet(wb, ws, '成绩模板');
+            
+            // 导出文件
+            XLSX.writeFile(wb, '班级积分系统模板.xlsx');
+        }
+
+        // 处理上传的数据 - 修改后的函数
+        function processUploadedData(data, groupId) {
+            // 验证数据格式
+            if (data.length === 0) {
+                alert('Excel文件中没有数据');
+                return;
+            }
+            
+            // 检查必要的列
+            const requiredColumns = ['姓名', '语文', '数学', '英语', '物理', '化学', '政治', '历史', '体育', '常规', '寝室', '卫生'];
+            const firstRow = data[0];
+            const missingColumns = requiredColumns.filter(col => !(col in firstRow));
+            
+            if (missingColumns.length > 0) {
+                alert(`Excel文件缺少必要的列: ${missingColumns.join(', ')}`);
+                return;
+            }
+            
+            // 更新数据
+            if (groupId === 'all') {
+                // 更新所有小组
+                updateAllGroupsScores(data);
+            } else {
+                // 更新指定小组
+                updateSingleGroupScores(data, parseInt(groupId));
+            }
+            
+            // 自动保存更新
+            saveChanges();
+            
+            // 重新渲染页面
+            const allStudents = calculateClassRanking();
+            renderGroups(allStudents);
+            renderLeaderboard();
+            
+            // 关闭上传模态框
+            document.getElementById('upload-scores-modal').style.display = 'none';
+        }
+
+        // 更新所有小组的成绩（不改变组员）
+        function updateAllGroupsScores(data) {
+            let updatedStudents = 0;
+            let notFoundStudents = [];
+            
+            // 遍历Excel数据
+            data.forEach(studentData => {
+                const studentName = studentData.姓名;
+                let studentFound = false;
+                
+                // 在所有小组中查找该学生
+                for (let group of modifiedGroupsData) {
+                    const student = group.members.find(m => m.name === studentName);
+                    if (student) {
+                        // 更新学生成绩
+                        updateStudentScores(student, studentData);
+                        studentFound = true;
+                        updatedStudents++;
+                        break;
+                    }
+                }
+                
+                if (!studentFound) {
+                    notFoundStudents.push(studentName);
+                }
+            });
+            
+            // 重新计算所有小组的总分和各项分数
+            recalculateGroupScores();
+            
+            // 显示更新结果
+            let message = `成功更新 ${updatedStudents} 名学生的成绩`;
+            if (notFoundStudents.length > 0) {
+                message += `\n未找到以下学生: ${notFoundStudents.join(', ')}`;
+            }
+            alert(message);
+        }
+
+        // 更新单个小组的成绩（不改变组员）
+        function updateSingleGroupScores(data, groupId) {
+            const group = modifiedGroupsData.find(g => g.id === groupId);
+            
+            if (!group) {
+                alert('未找到指定的小组');
+                return;
+            }
+            
+            let updatedStudents = 0;
+            let notFoundStudents = [];
+            
+            // 遍历Excel数据
+            data.forEach(studentData => {
+                const studentName = studentData.姓名;
+                const student = group.members.find(m => m.name === studentName);
+                
+                if (student) {
+                    // 更新学生成绩
+                    updateStudentScores(student, studentData);
+                    updatedStudents++;
+                } else {
+                    notFoundStudents.push(studentName);
+                }
+            });
+            
+            // 重新计算小组总分和各项分数
+            recalculateGroupScores();
+            
+            // 显示更新结果
+            let message = `成功更新 ${updatedStudents} 名学生的成绩`;
+            if (notFoundStudents.length > 0) {
+                message += `\n以下学生不在该小组中: ${notFoundStudents.join(', ')}`;
+            }
+            alert(message);
+        }
+
+        // 更新学生各项成绩
+        function updateStudentScores(student, studentData) {
+            student.chinese = studentData.语文 || 0;
+            student.math = studentData.数学 || 0;
+            student.english = studentData.英语 || 0;
+            student.physics = studentData.物理 || 0;
+            student.chemistry = studentData.化学 || 0;
+            student.politics = studentData.政治 || 0;
+            student.history = studentData.历史 || 0;
+            student.pe = studentData.体育 || 0;
+            student.discipline = studentData.常规 || 0;
+            student.dormitory = studentData.寝室 || 0;
+            student.hygiene = studentData.卫生 || 0;
+            
+            // 重新计算总分
+            student.score = student.chinese + student.math + student.english + 
+                           student.physics + student.chemistry + student.politics + 
+                           student.history + student.pe + student.discipline + 
+                           student.dormitory + student.hygiene;
+        }
+
+        // 重新计算小组总分和各项分数
+        function recalculateGroupScores() {
+            modifiedGroupsData.forEach(group => {
+                // 重新计算小组总分
+                group.score = group.members.reduce((sum, member) => sum + member.score, 0);
+                
+                // 重新计算学科总分
+                group.chinese = group.members.reduce((sum, member) => sum + member.chinese, 0);
+                group.math = group.members.reduce((sum, member) => sum + member.math, 0);
+                group.english = group.members.reduce((sum, member) => sum + member.english, 0);
+                group.physics = group.members.reduce((sum, member) => sum + member.physics, 0);
+                group.chemistry = group.members.reduce((sum, member) => sum + member.chemistry, 0);
+                group.politics = group.members.reduce((sum, member) => sum + member.politics, 0);
+                group.history = group.members.reduce((sum, member) => sum + member.history, 0);
+                group.pe = group.members.reduce((sum, member) => sum + member.pe, 0);
+                
+                // 重新计算学习总分
+                group.learning = group.chinese + group.math + group.english + 
+                                group.physics + group.chemistry + group.politics + 
+                                group.history + group.pe;
+                
+                // 重新计算常规总分
+                group.discipline = group.members.reduce((sum, member) => sum + member.discipline, 0);
+                
+                // 重新计算寝室总分
+                group.dormitory = group.members.reduce((sum, member) => sum + member.dormitory, 0);
+                
+                // 重新计算卫生总分
+                group.hygiene = group.members.reduce((sum, member) => sum + member.hygiene, 0);
+            });
+        }
+
+        // 添加组员管理功能（仅管理员可用）
+        function showGroupMemberManagement(group) {
+            const modal = document.createElement('div');
+            modal.className = 'modal';
+            modal.style.display = 'flex';
+            modal.innerHTML = `
+                <div class="modal-content">
+                    <h2 class="modal-title"><i class="fas fa-users"></i> 管理 ${group.name} 成员</h2>
+                    <div class="form-group">
+                        <label>当前成员</label>
+                        <div id="current-members-list" style="max-height: 200px; overflow-y: auto; margin-bottom: 15px;">
+                            ${group.members.map(member => `
+                                <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                                    <span>${member.name}</span>
+                                    <button class="btn btn-secondary remove-member-btn" data-member="${member.name}" style="padding: 4px 8px; font-size: 0.7rem;">
+                                        <i class="fas fa-times"></i> 移除
+                                    </button>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="new-member-name">添加新成员</label>
+                        <div style="display: flex; gap: 10px;">
+                            <input type="text" id="new-member-name" placeholder="输入学生姓名" style="flex: 1;">
+                            <button class="btn btn-primary" id="add-member-btn" style="padding: 8px 12px;">
+                                <i class="fas fa-plus"></i> 添加
+                            </button>
+                        </div>
+                    </div>
+                    <div class="modal-actions">
+                        <button class="btn btn-secondary" id="close-member-management">关闭</button>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(modal);
+            
+            // 添加事件监听
+            document.getElementById('close-member-management').addEventListener('click', function() {
+                document.body.removeChild(modal);
+            });
+            
+            // 移除成员
+            modal.querySelectorAll('.remove-member-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const memberName = this.dataset.member;
+                    if (confirm(`确定要移除 ${memberName} 吗？`)) {
+                        const memberIndex = group.members.findIndex(m => m.name === memberName);
+                        if (memberIndex > -1) {
+                            group.members.splice(memberIndex, 1);
+                            recalculateGroupScores();
+                            const allStudents = calculateClassRanking();
+                            renderGroups(allStudents);
+                            renderLeaderboard();
+                            modal.querySelector('#current-members-list').innerHTML = group.members.map(member => `
+                                <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                                    <span>${member.name}</span>
+                                    <button class="btn btn-secondary remove-member-btn" data-member="${member.name}" style="padding: 4px 8px; font-size: 0.7rem;">
+                                        <i class="fas fa-times"></i> 移除
+                                    </button>
+                                </div>
+                            `).join('');
+                            
+                            // 重新绑定移除按钮事件
+                            modal.querySelectorAll('.remove-member-btn').forEach(newBtn => {
+                                newBtn.addEventListener('click', function() {
+                                    const name = this.dataset.member;
+                                    if (confirm(`确定要移除 ${name} 吗？`)) {
+                                        const index = group.members.findIndex(m => m.name === name);
+                                        if (index > -1) {
+                                            group.members.splice(index, 1);
+                                            recalculateGroupScores();
+                                            const students = calculateClassRanking();
+                                            renderGroups(students);
+                                            renderLeaderboard();
+                                            modal.querySelector('#current-members-list').innerHTML = group.members.map(m => `
+                                                <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                                                    <span>${m.name}</span>
+                                                    <button class="btn btn-secondary remove-member-btn" data-member="${m.name}" style="padding: 4px 8px; font-size: 0.7rem;">
+                                                        <i class="fas fa-times"></i> 移除
+                                                    </button>
+                                                </div>
+                                            `).join('');
+                                        }
+                                    }
+                                });
+                            });
+                        }
+                    }
+                });
+            });
+            
+            // 添加成员
+            document.getElementById('add-member-btn').addEventListener('click', function() {
+                const newMemberName = document.getElementById('new-member-name').value.trim();
+                if (newMemberName) {
+                    // 检查是否已存在
+                    const exists = group.members.some(m => m.name === newMemberName);
+                    if (exists) {
+                        alert('该学生已在该小组中');
+                        return;
+                    }
+                    
+                    // 添加新成员
+                    group.members.push({
+                        name: newMemberName,
+                        score: 0,
+                        chinese: 0,
+                        math: 0,
+                        english: 0,
+                        physics: 0,
+                        chemistry: 0,
+                        politics: 0,
+                        history: 0,
+                        pe: 0,
+                        discipline: 0,
+                        dormitory: 0,
+                        hygiene: 0
+                    });
+                    
+                    recalculateGroupScores();
+                    const allStudents = calculateClassRanking();
+                    renderGroups(allStudents);
+                    renderLeaderboard();
+                    
+                    // 更新显示
+                    modal.querySelector('#current-members-list').innerHTML = group.members.map(member => `
+                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                            <span>${member.name}</span>
+                            <button class="btn btn-secondary remove-member-btn" data-member="${member.name}" style="padding: 4px 8px; font-size: 0.7rem;">
+                                <i class="fas fa-times"></i> 移除
+                            </button>
+                        </div>
+                    `).join('');
+                    
+                    document.getElementById('new-member-name').value = '';
+                    
+                    // 重新绑定移除按钮事件
+                    modal.querySelectorAll('.remove-member-btn').forEach(btn => {
+                        btn.addEventListener('click', function() {
+                            const memberName = this.dataset.member;
+                            if (confirm(`确定要移除 ${memberName} 吗？`)) {
+                                const memberIndex = group.members.findIndex(m => m.name === memberName);
+                                if (memberIndex > -1) {
+                                    group.members.splice(memberIndex, 1);
+                                    recalculateGroupScores();
+                                    const students = calculateClassRanking();
+                                    renderGroups(students);
+                                    renderLeaderboard();
+                                    modal.querySelector('#current-members-list').innerHTML = group.members.map(m => `
+                                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                                            <span>${m.name}</span>
+                                            <button class="btn btn-secondary remove-member-btn" data-member="${m.name}" style="padding: 4px 8px; font-size: 0.7rem;">
+                                                <i class="fas fa-times"></i> 移除
+                                            </button>
+                                        </div>
+                                    `).join('');
+                                }
+                            }
+                        });
+                    });
+                } else {
+                    alert('请输入学生姓名');
+                }
+            });
+            
+            // 点击外部关闭
+            modal.addEventListener('click', function(e) {
+                if (e.target === modal) {
+                    document.body.removeChild(modal);
+                }
+            });
+        }
+
+        // 计算全班学生排名
+        function calculateClassRanking() {
+            // 收集所有学生
+            let allStudents = [];
+            modifiedGroupsData.forEach(group => {
+                group.members.forEach(member => {
+                    allStudents.push({
+                        ...member,
+                        groupName: group.name
+                    });
+                });
+            });
+            
+            // 按总分排序
+            allStudents.sort((a, b) => b.score - a.score);
+            
+            // 添加排名
+            allStudents.forEach((student, index) => {
+                student.classRank = index + 1;
+            });
+            
+            return allStudents;
+        }
+
+        // 计算小组排名
+        function calculateGroupRanking() {
+            // 创建小组副本
+            let rankedGroups = JSON.parse(JSON.stringify(modifiedGroupsData));
+            
+            // 按小组总分排序
+            rankedGroups.sort((a, b) => b.score - a.score);
+            
+            // 添加排名
+            rankedGroups.forEach((group, index) => {
+                group.rank = index + 1;
+            });
+            
+            return rankedGroups;
+        }
+
+        // 渲染个人英雄榜
+        function renderLeaderboard() {
+            const leaderboardContent = document.getElementById('leaderboard-content');
+            leaderboardContent.innerHTML = '';
+            
+            // 计算全班排名
+            const allStudents = calculateClassRanking();
+            
+            // 只取前10名
+            const topStudents = allStudents.slice(0, 10);
+            
+            // 创建英雄榜项目
+            topStudents.forEach((student, index) => {
+                const leaderboardItem = document.createElement('div');
+                leaderboardItem.className = 'leaderboard-item';
+                
+                // 设置排名样式
+                let rankClass = 'rank-other-bg';
+                if (index === 0) rankClass = 'rank-1-bg';
+                else if (index === 1) rankClass = 'rank-2-bg';
+                else if (index === 2) rankClass = 'rank-3-bg';
+                
+                leaderboardItem.innerHTML = `
+                    <div class="leaderboard-rank ${rankClass}">${index + 1}</div>
+                    <div class="leaderboard-info">
+                        <div class="leaderboard-student-name">${student.name}</div>
+                        <div class="leaderboard-student-score">总分: ${student.score}</div>
+                        <div class="leaderboard-details">
+                            小组: ${student.groupName} | 语文: ${student.chinese} | 数学: ${student.math} | 英语: ${student.english}
+                        </div>
+                    </div>
+                `;
+                
+                // 添加点击事件
+                leaderboardItem.addEventListener('click', function() {
+                    showStudentDetails(student);
+                });
+                
+                leaderboardContent.appendChild(leaderboardItem);
+            });
+        }
+
+        // 显示学生详情
+        function showStudentDetails(student) {
+            const studentDetails = document.getElementById('student-details');
+            
+            studentDetails.style.display = 'block';
+            studentDetails.innerHTML = `
+                <div class="student-header">
+                    <div class="student-name">${student.name}</div>
+                    <div class="student-group">${student.groupName} - 全班排名: ${student.classRank}</div>
+                </div>
+                <div class="student-scores">
+                    <div class="score-card">
+                        <h3>总分</h3>
+                        <div class="score-value" style="color: var(--warning-color);">${student.score}</div>
+                    </div>
+                    <div class="score-card">
+                        <h3>语文</h3>
+                        <div class="score-value chinese-score">${student.chinese}</div>
+                    </div>
+                    <div class="score-card">
+                        <h3>数学</h3>
+                        <div class="score-value math-score">${student.math}</div>
+                    </div>
+                    <div class="score-card">
+                        <h3>英语</h3>
+                        <div class="score-value english-score">${student.english}</div>
+                    </div>
+                    <div class="score-card">
+                        <h3>物理</h3>
+                        <div class="score-value physics-score">${student.physics}</div>
+                    </div>
+                    <div class="score-card">
+                        <h3>化学</h3>
+                        <div class="score-value chemistry-score">${student.chemistry}</div>
+                    </div>
+                    <div class="score-card">
+                        <h3>政治</h3>
+                        <div class="score-value politics-score">${student.politics}</div>
+                    </div>
+                    <div class="score-card">
+                        <h3>历史</h3>
+                        <div class="score-value history-score">${student.history}</div>
+                    </div>
+                    <div class="score-card">
+                        <h3>体育</h3>
+                        <div class="score-value pe-score">${student.pe}</div>
+                    </div>
+                    <div class="score-card">
+                        <h3>常规</h3>
+                        <div class="score-value discipline-score">${student.discipline}</div>
+                    </div>
+                    <div class="score-card">
+                        <h3>寝室</h3>
+                        <div class="score-value dormitory-score">${student.dormitory}</div>
+                    </div>
+                    <div class="score-card">
+                        <h3>卫生</h3>
+                        <div class="score-value hygiene-score">${student.hygiene}</div>
+                    </div>
+                </div>
+                <div class="modal-actions" style="margin-top: 20px;">
+                    <button class="btn btn-secondary" id="close-student-details">关闭</button>
+                </div>
+            `;
+            
+            // 添加关闭按钮事件
+            document.getElementById('close-student-details').addEventListener('click', function() {
+                studentDetails.style.display = 'none';
+            });
+        }
+
+        // 初始化页面
+        document.addEventListener('DOMContentLoaded', function() {
+            // 计算全班排名
+            const allStudents = calculateClassRanking();
+            
+            // 渲染小组卡片
+            renderGroups(allStudents);
+            
+            // 渲染个人英雄榜
+            renderLeaderboard();
+            
+            // 初始化搜索功能
+            initSearch(allStudents);
+            
+            // 初始化模态框
+            initModals(allStudents);
+            
+            // 初始化时间显示
+            updateTime();
+            setInterval(updateTime, 1000);
+            
+            // 初始化中考倒计时
+            updateCountdown();
+            setInterval(updateCountdown, 1000);
+            
+            // 初始化表彰和通知内容
+            loadCommendationAndNotification();
+            
+            // 初始化文件上传
+            initFileUpload();
+        });
+
+        // 初始化文件上传
+        function initFileUpload() {
+            const fileInput = document.getElementById('excel-file');
+            const fileInfo = document.getElementById('file-info');
+            
+            fileInput.addEventListener('change', function() {
+                if (this.files.length > 0) {
+                    fileInfo.textContent = `已选择: ${this.files[0].name}`;
+                } else {
+                    fileInfo.textContent = '未选择文件';
+                }
+            });
+        }
+
+        // 上传Excel文件
+        function uploadExcelFile(file, groupId) {
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    
+                    // 获取第一个工作表
+                    const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+                    
+                    // 将工作表转换为JSON
+                    const jsonData = XLSX.utils.sheet_to_json(worksheet);
+                    
+                    // 处理上传的数据
+                    processUploadedData(jsonData, groupId);
+                    
+                } catch (error) {
+                    alert('文件解析失败: ' + error.message);
+                }
+            };
+            
+            reader.onerror = function() {
+                alert('文件读取失败');
+            };
+            
+            reader.readAsArrayBuffer(file);
+        }
+
+        // 渲染小组卡片
+        function renderGroups(allStudents) {
+            const container = document.getElementById('groups-container');
+            container.innerHTML = '';
+            
+            // 创建8个小组卡片
+            modifiedGroupsData.forEach(group => {
+                const card = document.createElement('div');
+                card.className = 'group-card';
+                card.dataset.groupId = group.id;
+                
+                card.innerHTML = `
+                    <div class="group-header">
+                        <div class="group-name">${group.name}</div>
+                        <div class="group-score">${group.score}</div>
+                    </div>
+                    <ul class="members-list">
+                        ${group.members.map(member => {
+                            const student = allStudents.find(s => s.name === member.name);
+                            const rankClass = student.classRank <= 3 ? `rank-${student.classRank}` : 'rank-other';
+                            return `
+                                <li class="member">
+                                    <div class="member-header">
+                                        <span class="member-name">${member.name}</span>
+                                        <span class="member-score">${member.score}</span>
+                                    </div>
+                                    <div class="member-details">
+                                        <div class="member-detail">全班排名: <span class="rank-badge ${rankClass}">${student.classRank}</span></div>
+                                        <div class="member-detail chinese-score">语文: ${member.chinese}</div>
+                                        <div class="member-detail math-score">数学: ${member.math}</div>
+                                        <div class="member-detail english-score">英语: ${member.english}</div>
+                                        <div class="member-detail physics-score">物理: ${member.physics}</div>
+                                        <div class="member-detail chemistry-score">化学: ${member.chemistry}</div>
+                                        <div class="member-detail politics-score">政治: ${member.politics}</div>
+                                        <div class="member-detail history-score">历史: ${member.history}</div>
+                                        <div class="member-detail pe-score">体育: ${member.pe}</div>
+                                        <div class="member-detail discipline-score">常规: ${member.discipline}</div>
+                                        <div class="member-detail dormitory-score">寝室: ${member.dormitory}</div>
+                                        <div class="member-detail hygiene-score">卫生: ${member.hygiene}</div>
+                                    </div>
+                                </li>
+                            `;
+                        }).join('')}
+                    </ul>
+                    <div class="score-breakdown">
+                        <div class="score-row">
+                            <div class="score-item">
+                                <div>学习</div>
+                                <div class="score-value learning-score">${group.learning}</div>
+                            </div>
+                            <div class="score-item">
+                                <div>常规</div>
+                                <div class="score-value discipline-score">${group.discipline}</div>
+                            </div>
+                        </div>
+                        <div class="score-row">
+                            <div class="score-item">
+                                <div>寝室</div>
+                                <div class="score-value dormitory-score">${group.dormitory}</div>
+                            </div>
+                            <div class="score-item">
+                                <div>卫生</div>
+                                <div class="score-value hygiene-score">${group.hygiene}</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="subject-scores">
+                        <div class="subject-score chinese-score" data-subject="chinese">
+                            <div>语文</div>
+                            <div class="score-value">${group.chinese}</div>
+                        </div>
+                        <div class="subject-score math-score" data-subject="math">
+                            <div>数学</div>
+                            <div class="score-value">${group.math}</div>
+                        </div>
+                        <div class="subject-score english-score" data-subject="english">
+                            <div>英语</div>
+                            <div class="score-value">${group.english}</div>
+                        </div>
+                        <div class="subject-score physics-score" data-subject="physics">
+                            <div>物理</div>
+                            <div class="score-value">${group.physics}</div>
+                        </div>
+                        <div class="subject-score chemistry-score" data-subject="chemistry">
+                            <div>化学</div>
+                            <div class="score-value">${group.chemistry}</div>
+                        </div>
+                    </div>
+                    <div style="margin-top: 10px; text-align: center;">
+                        <button class="admin-btn view-category-btn" data-group-id="${group.id}" style="font-size: 0.7rem; padding: 6px 10px;">
+                            <i class="fas fa-chart-bar"></i> 查看分类成绩
+                        </button>
+                    </div>
+                `;
+                
+                // 添加点击事件 - 点击卡片显示组员详情
+                card.addEventListener('click', function(e) {
+                    // 防止点击学科按钮时触发卡片点击事件
+                    if (!e.target.closest('.subject-score') && !e.target.closest('.view-category-btn')) {
+                        showGroupMembers(group, allStudents);
+                    }
+                });
+                
+                // 添加学科按钮点击事件
+                const subjectButtons = card.querySelectorAll('.subject-score');
+                subjectButtons.forEach(button => {
+                    button.addEventListener('click', function(e) {
+                        e.stopPropagation(); // 阻止事件冒泡
+                        const subject = this.dataset.subject;
+                        showSubjectScores(group, subject, allStudents);
+                    });
+                });
+                
+                // 添加查看分类成绩按钮事件
+                const viewCategoryBtn = card.querySelector('.view-category-btn');
+                viewCategoryBtn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    showGroupCategoryScores(group, allStudents);
+                });
+                
+                container.appendChild(card);
+            });
+        }
+
+        // 显示组员详情
+        function showGroupMembers(group, allStudents) {
+            const modal = document.getElementById('group-members-modal');
+            const title = document.getElementById('group-members-title');
+            const tableBody = document.getElementById('members-table-body');
+            const editActions = document.getElementById('edit-actions');
+            
+            // 设置标题
+            title.textContent = `${group.name}成员详情`;
+            
+            // 清空表格
+            tableBody.innerHTML = '';
+            
+            // 添加组员数据
+            group.members.forEach(member => {
+                const student = allStudents.find(s => s.name === member.name);
+                const rankClass = student.classRank <= 3 ? `rank-${student.classRank}` : 'rank-other';
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><span class="rank-badge ${rankClass}">${student.classRank}</span></td>
+                    <td>${member.name}</td>
+                    <td class="${isAdminLoggedIn ? 'editable-score' : ''}" data-group="${group.id}" data-student="${member.name}" data-field="score">${member.score}</td>
+                    <td class="${isAdminLoggedIn ? 'editable-score' : ''}" data-group="${group.id}" data-student="${member.name}" data-field="chinese">${member.chinese}</td>
+                    <td class="${isAdminLoggedIn ? 'editable-score' : ''}" data-group="${group.id}" data-student="${member.name}" data-field="math">${member.math}</td>
+                    <td class="${isAdminLoggedIn ? 'editable-score' : ''}" data-group="${group.id}" data-student="${member.name}" data-field="english">${member.english}</td>
+                    <td class="${isAdminLoggedIn ? 'editable-score' : ''}" data-group="${group.id}" data-student="${member.name}" data-field="physics">${member.physics}</td>
+                    <td class="${isAdminLoggedIn ? 'editable-score' : ''}" data-group="${group.id}" data-student="${member.name}" data-field="chemistry">${member.chemistry}</td>
+                    <td class="${isAdminLoggedIn ? 'editable-score' : ''}" data-group="${group.id}" data-student="${member.name}" data-field="politics">${member.politics}</td>
+                    <td class="${isAdminLoggedIn ? 'editable-score' : ''}" data-group="${group.id}" data-student="${member.name}" data-field="history">${member.history}</td>
+                    <td class="${isAdminLoggedIn ? 'editable-score' : ''}" data-group="${group.id}" data-student="${member.name}" data-field="pe">${member.pe}</td>
+                    <td class="${isAdminLoggedIn ? 'editable-score' : ''}" data-group="${group.id}" data-student="${member.name}" data-field="discipline">${member.discipline}</td>
+                    <td class="${isAdminLoggedIn ? 'editable-score' : ''}" data-group="${group.id}" data-student="${member.name}" data-field="dormitory">${member.dormitory}</td>
+                    <td class="${isAdminLoggedIn ? 'editable-score' : ''}" data-group="${group.id}" data-student="${member.name}" data-field="hygiene">${member.hygiene}</td>
+                `;
+                tableBody.appendChild(row);
+            });
+            
+            // 如果管理员已登录，添加编辑功能
+            if (isAdminLoggedIn) {
+                editActions.style.display = 'flex';
+                
+                const editableCells = tableBody.querySelectorAll('.editable-score');
+                editableCells.forEach(cell => {
+                    cell.addEventListener('click', function() {
+                        editStudentScore(this);
+                    });
+                });
+            } else {
+                editActions.style.display = 'none';
+            }
+            
+            // 显示模态框
+            modal.style.display = 'flex';
+        }
+
+        // 编辑学生成绩
+        function editStudentScore(cell) {
+            const groupId = cell.dataset.group;
+            const studentName = cell.dataset.student;
+            const field = cell.dataset.field;
+            const currentValue = cell.textContent;
+            
+            // 创建输入框
+            const input = document.createElement('input');
+            input.type = 'number';
+            input.value = currentValue;
+            input.style.width = '100%';
+            input.style.padding = '4px';
+            input.style.border = '1px solid var(--primary-color)';
+            input.style.borderRadius = '3px';
+            input.style.background = 'var(--dark-bg)';
+            input.style.color = 'var(--text-color)';
+            
+            // 替换单元格内容
+            cell.textContent = '';
+            cell.appendChild(input);
+            input.focus();
+            
+            // 保存编辑
+            input.addEventListener('blur', function() {
+                const newValue = parseInt(input.value) || 0;
+                cell.textContent = newValue;
+                
+                // 标记有未保存的更改
+                hasUnsavedChanges = true;
+                
+                // 更新临时数据
+                updateTempStudentScore(groupId, studentName, field, newValue);
+            });
+            
+            // 按Enter键保存
+            input.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    input.blur();
+                }
+            });
+        }
+
+        // 更新临时学生成绩
+        function updateTempStudentScore(groupId, studentName, field, newValue) {
+            const group = modifiedGroupsData.find(g => g.id == groupId);
+            if (group) {
+                const student = group.members.find(m => m.name === studentName);
+                if (student) {
+                    // 更新学生成绩
+                    student[field] = newValue;
+                    
+                    // 重新计算总分
+                    student.score = student.chinese + student.math + student.english + 
+                                    student.physics + student.chemistry + student.politics + 
+                                    student.history + student.pe + student.discipline + 
+                                    student.dormitory + student.hygiene;
+                    
+                    // 重新计算小组总分
+                    group.score = group.members.reduce((sum, member) => sum + member.score, 0);
+                    
+                    // 重新计算学科总分
+                    group.chinese = group.members.reduce((sum, member) => sum + member.chinese, 0);
+                    group.math = group.members.reduce((sum, member) => sum + member.math, 0);
+                    group.english = group.members.reduce((sum, member) => sum + member.english, 0);
+                    group.physics = group.members.reduce((sum, member) => sum + member.physics, 0);
+                    group.chemistry = group.members.reduce((sum, member) => sum + member.chemistry, 0);
+                    group.politics = group.members.reduce((sum, member) => sum + member.politics, 0);
+                    group.history = group.members.reduce((sum, member) => sum + member.history, 0);
+                    group.pe = group.members.reduce((sum, member) => sum + member.pe, 0);
+                    
+                    // 重新计算学习总分
+                    group.learning = group.chinese + group.math + group.english + 
+                                    group.physics + group.chemistry + group.politics + 
+                                    group.history + group.pe;
+                    
+                    // 重新计算常规总分
+                    group.discipline = group.members.reduce((sum, member) => sum + member.discipline, 0);
+                    
+                    // 重新计算寝室总分
+                    group.dormitory = group.members.reduce((sum, member) => sum + member.dormitory, 0);
+                    
+                    // 重新计算卫生总分
+                    group.hygiene = group.members.reduce((sum, member) => sum + member.hygiene, 0);
+                    
+                    // 重新渲染页面
+                    const allStudents = calculateClassRanking();
+                    renderGroups(allStudents);
+                    renderLeaderboard();
+                }
+            }
+        }
+
+        // 保存更改
+        function saveChanges() {
+            // 更新原始数据
+            originalGroupsData = JSON.parse(JSON.stringify(modifiedGroupsData));
+            
+            // 重置未保存更改标志
+            hasUnsavedChanges = false;
+            
+            // 显示成功消息
+            alert('成绩更改已成功保存！');
+        }
+
+        // 还原更改
+        function revertChanges() {
+            // 还原到原始数据
+            modifiedGroupsData = JSON.parse(JSON.stringify(originalGroupsData));
+            
+            // 重置未保存更改标志
+            hasUnsavedChanges = false;
+            
+            // 重新渲染页面
+            const allStudents = calculateClassRanking();
+            renderGroups(allStudents);
+            renderLeaderboard();
+            
+            // 显示成功消息
+            alert('已成功还原所有更改！');
+        }
+
+        // 获取字段名称
+        function getFieldName(field) {
+            const fieldNames = {
+                'score': '总分',
+                'chinese': '语文',
+                'math': '数学',
+                'english': '英语',
+                'physics': '物理',
+                'chemistry': '化学',
+                'politics': '政治',
+                'history': '历史',
+                'pe': '体育',
+                'discipline': '常规',
+                'dormitory': '寝室',
+                'hygiene': '卫生'
+            };
+            return fieldNames[field] || field;
+        }
+
+        // 显示学科成绩
+        function showSubjectScores(group, subject, allStudents) {
+            const modal = document.getElementById('subject-scores-modal');
+            const title = document.getElementById('subject-scores-title');
+            const tableBody = document.getElementById('subject-scores-table-body');
+            const header = document.getElementById('subject-score-header');
+            
+            // 设置标题和表头
+            const subjectNames = {
+                chinese: '语文',
+                math: '数学',
+                english: '英语',
+                physics: '物理',
+                chemistry: '化学',
+                politics: '政治',
+                history: '历史',
+                pe: '体育'
+            };
+            
+            title.textContent = `${group.name}${subjectNames[subject]}成绩`;
+            header.textContent = `${subjectNames[subject]}成绩`;
+            
+            // 计算该学科的班级排名
+            const subjectRanking = calculateSubjectRanking(subject);
+            
+            // 清空表格
+            tableBody.innerHTML = '';
+            
+            // 添加组员数据
+            group.members.forEach(member => {
+                const student = subjectRanking.find(s => s.name === member.name);
+                const rankClass = student.subjectRank <= 3 ? `rank-${student.subjectRank}` : 'rank-other';
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><span class="rank-badge ${rankClass}">${student.subjectRank}</span></td>
+                    <td>${member.name}</td>
+                    <td>${member[subject]}</td>
+                    <td>${student.subjectRank}</td>
+                `;
+                tableBody.appendChild(row);
+            });
+            
+            // 显示模态框
+            modal.style.display = 'flex';
+        }
+
+        // 计算学科排名
+        function calculateSubjectRanking(subject) {
+            // 收集所有学生
+            let allStudents = [];
+            modifiedGroupsData.forEach(group => {
+                group.members.forEach(member => {
+                    allStudents.push({
+                        name: member.name,
+                        groupName: group.name,
+                        score: member[subject]
+                    });
+                });
+            });
+            
+            // 按学科成绩排序
+            allStudents.sort((a, b) => b.score - a.score);
+            
+            // 添加排名
+            allStudents.forEach((student, index) => {
+                student.subjectRank = index + 1;
+            });
+            
+            return allStudents;
+        }
+
+        // 显示小组分类成绩
+        function showGroupCategoryScores(group, allStudents) {
+            const modal = document.getElementById('group-category-modal');
+            const title = document.getElementById('group-category-title');
+            const tabsContainer = document.getElementById('category-tabs');
+            const contentContainer = document.getElementById('category-content');
+            
+            // 设置标题
+            title.textContent = `${group.name}分类成绩`;
+            
+            // 清空内容
+            tabsContainer.innerHTML = '';
+            contentContainer.innerHTML = '';
+            
+            // 定义分类
+            const categories = [
+                { id: 'academic', name: '学科成绩', fields: ['chinese', 'math', 'english', 'physics', 'chemistry', 'politics', 'history', 'pe'] },
+                { id: 'discipline', name: '常规管理', fields: ['discipline', 'dormitory', 'hygiene'] },
+                { id: 'total', name: '总分排名', fields: ['score'] }
+            ];
+            
+            // 创建分类标签
+            categories.forEach((category, index) => {
+                const tab = document.createElement('div');
+                tab.className = `category-tab ${index === 0 ? 'active' : ''}`;
+                tab.textContent = category.name;
+                tab.dataset.category = category.id;
+                
+                tab.addEventListener('click', function() {
+                    // 移除所有active类
+                    tabsContainer.querySelectorAll('.category-tab').forEach(t => t.classList.remove('active'));
+                    // 添加active类到当前标签
+                    this.classList.add('active');
+                    // 显示对应内容
+                    showCategoryContent(category, group, allStudents);
+                });
+                
+                tabsContainer.appendChild(tab);
+            });
+            
+            // 显示第一个分类的内容
+            showCategoryContent(categories[0], group, allStudents);
+            
+            // 显示模态框
+            modal.style.display = 'flex';
+        }
+
+        // 显示分类内容
+        function showCategoryContent(category, group, allStudents) {
+            const contentContainer = document.getElementById('category-content');
+            contentContainer.innerHTML = '';
+            
+            // 创建表格
+            const table = document.createElement('table');
+            table.className = 'category-table';
+            
+            // 创建表头
+            const thead = document.createElement('thead');
+            const headerRow = document.createElement('tr');
+            
+            headerRow.innerHTML = `
+                <th>排名</th>
+                <th>姓名</th>
+            `;
+            
+            // 添加字段表头
+            category.fields.forEach(field => {
+                headerRow.innerHTML += `<th>${getFieldName(field)}</th>`;
+            });
+            
+            thead.appendChild(headerRow);
+            table.appendChild(thead);
+            
+            // 创建表格主体
+            const tbody = document.createElement('tbody');
+            
+            // 根据分类排序学生
+            let sortedMembers;
+            if (category.id === 'total') {
+                // 按总分排序
+                sortedMembers = [...group.members].sort((a, b) => b.score - a.score);
+            } else {
+                // 按分类总分排序
+                sortedMembers = [...group.members].sort((a, b) => {
+                    const aTotal = category.fields.reduce((sum, field) => sum + a[field], 0);
+                    const bTotal = category.fields.reduce((sum, field) => sum + b[field], 0);
+                    return bTotal - aTotal;
+                });
+            }
+            
+            // 添加学生数据
+            sortedMembers.forEach((member, index) => {
+                const row = document.createElement('tr');
+                
+                // 排名
+                row.innerHTML = `<td>${index + 1}</td>`;
+                
+                // 姓名
+                row.innerHTML += `<td>${member.name}</td>`;
+                
+                // 字段成绩
+                category.fields.forEach(field => {
+                    row.innerHTML += `<td>${member[field]}</td>`;
+                });
+                
+                tbody.appendChild(row);
+            });
+            
+            table.appendChild(tbody);
+            contentContainer.appendChild(table);
+        }
+
+        // 显示全班成绩
+        function showAllScores() {
+            const modal = document.getElementById('all-scores-modal');
+            const tabsContainer = document.getElementById('all-scores-tabs');
+            const contentContainer = document.getElementById('all-scores-content');
+            const editActions = document.getElementById('all-scores-edit-actions');
+            
+            // 清空内容
+            tabsContainer.innerHTML = '';
+            contentContainer.innerHTML = '';
+            
+            // 定义分类
+            const categories = [
+                { id: 'academic', name: '学科成绩', fields: ['chinese', 'math', 'english', 'physics', 'chemistry', 'politics', 'history', 'pe'] },
+                { id: 'discipline', name: '常规管理', fields: ['discipline', 'dormitory', 'hygiene'] },
+                { id: 'total', name: '总分排名', fields: ['score'] }
+            ];
+            
+            // 创建分类标签
+            categories.forEach((category, index) => {
+                const tab = document.createElement('div');
+                tab.className = `category-tab ${index === 0 ? 'active' : ''}`;
+                tab.textContent = category.name;
+                tab.dataset.category = category.id;
+                
+                tab.addEventListener('click', function() {
+                    // 移除所有active类
+                    tabsContainer.querySelectorAll('.category-tab').forEach(t => t.classList.remove('active'));
+                    // 添加active类到当前标签
+                    this.classList.add('active');
+                    // 显示对应内容
+                    showAllScoresContent(category);
+                });
+                
+                tabsContainer.appendChild(tab);
+            });
+            
+            // 如果管理员已登录，显示编辑按钮
+            if (isAdminLoggedIn) {
+                editActions.style.display = 'flex';
+            } else {
+                editActions.style.display = 'none';
+            }
+            
+            // 显示第一个分类的内容
+            showAllScoresContent(categories[0]);
+            
+            // 显示模态框
+            modal.style.display = 'flex';
+        }
+
+        // 显示全班成绩内容
+        function showAllScoresContent(category) {
+            const contentContainer = document.getElementById('all-scores-content');
+            contentContainer.innerHTML = '';
+            
+            // 收集所有学生
+            let allStudents = [];
+            modifiedGroupsData.forEach(group => {
+                group.members.forEach(member => {
+                    allStudents.push({
+                        ...member,
+                        groupName: group.name
+                    });
+                });
+            });
+            
+            // 根据分类排序学生
+            if (category.id === 'total') {
+                // 按总分排序
+                allStudents.sort((a, b) => b.score - a.score);
+            } else {
+                // 按分类总分排序
+                allStudents.sort((a, b) => {
+                    const aTotal = category.fields.reduce((sum, field) => sum + a[field], 0);
+                    const bTotal = category.fields.reduce((sum, field) => sum + b[field], 0);
+                    return bTotal - aTotal;
+                });
+            }
+            
+            // 创建表格
+            const table = document.createElement('table');
+            table.className = 'category-table';
+            
+            // 创建表头
+            const thead = document.createElement('thead');
+            const headerRow = document.createElement('tr');
+            
+            headerRow.innerHTML = `
+                <th>排名</th>
+                <th>姓名</th>
+                <th>小组</th>
+            `;
+            
+            // 添加字段表头
+            category.fields.forEach(field => {
+                headerRow.innerHTML += `<th>${getFieldName(field)}</th>`;
+            });
+            
+            thead.appendChild(headerRow);
+            table.appendChild(thead);
+            
+            // 创建表格主体
+            const tbody = document.createElement('tbody');
+            
+            // 添加学生数据
+            allStudents.forEach((student, index) => {
+                const row = document.createElement('tr');
+                const rankClass = index < 3 ? `rank-${index + 1}` : 'rank-other';
+                
+                // 排名
+                row.innerHTML = `<td><span class="rank-badge ${rankClass}">${index + 1}</span></td>`;
+                
+                // 姓名和小组
+                row.innerHTML += `<td>${student.name}</td>`;
+                row.innerHTML += `<td>${student.groupName}</td>`;
+                
+                // 字段成绩
+                category.fields.forEach(field => {
+                    row.innerHTML += `<td class="${isAdminLoggedIn ? 'editable-score' : ''}" data-group="${getGroupIdByName(student.groupName)}" data-student="${student.name}" data-field="${field}">${student[field]}</td>`;
+                });
+                
+                tbody.appendChild(row);
+            });
+            
+            table.appendChild(tbody);
+            contentContainer.appendChild(table);
+            
+            // 如果管理员已登录，添加编辑功能
+            if (isAdminLoggedIn) {
+                const editableCells = contentContainer.querySelectorAll('.editable-score');
+                editableCells.forEach(cell => {
+                    cell.addEventListener('click', function() {
+                        editStudentScore(this);
+                    });
+                });
+            }
+        }
+
+        // 根据小组名称获取小组ID
+        function getGroupIdByName(groupName) {
+            const group = modifiedGroupsData.find(g => g.name === groupName);
+            return group ? group.id : null;
+        }
+
+        // 导出成绩
+        function exportScores() {
+            // 创建工作簿
+            const wb = XLSX.utils.book_new();
+            
+            // 创建总分表
+            const totalData = [];
+            totalData.push(['排名', '姓名', '小组', '总分', '语文', '数学', '英语', '物理', '化学', '政治', '历史', '体育', '常规', '寝室', '卫生']);
+            
+            // 收集所有学生
+            let allStudents = [];
+            modifiedGroupsData.forEach(group => {
+                group.members.forEach(member => {
+                    allStudents.push({
+                        ...member,
+                        groupName: group.name
+                    });
+                });
+            });
+            
+            // 按总分排序
+            allStudents.sort((a, b) => b.score - a.score);
+            
+            // 添加学生数据
+            allStudents.forEach((student, index) => {
+                totalData.push([
+                    index + 1,
+                    student.name,
+                    student.groupName,
+                    student.score,
+                    student.chinese,
+                    student.math,
+                    student.english,
+                    student.physics,
+                    student.chemistry,
+                    student.politics,
+                    student.history,
+                    student.pe,
+                    student.discipline,
+                    student.dormitory,
+                    student.hygiene
+                ]);
+            });
+            
+            const totalWs = XLSX.utils.aoa_to_sheet(totalData);
+            XLSX.utils.book_append_sheet(wb, totalWs, '总分排名');
+            
+            // 创建学科成绩表
+            const academicData = [];
+            academicData.push(['排名', '姓名', '小组', '语文', '数学', '英语', '物理', '化学', '政治', '历史', '体育']);
+            
+            // 按学科总分排序
+            allStudents.sort((a, b) => {
+                const aTotal = a.chinese + a.math + a.english + a.physics + a.chemistry + a.politics + a.history + a.pe;
+                const bTotal = b.chinese + b.math + b.english + b.physics + b.chemistry + b.politics + b.history + b.pe;
+                return bTotal - aTotal;
+            });
+            
+            // 添加学生数据
+            allStudents.forEach((student, index) => {
+                academicData.push([
+                    index + 1,
+                    student.name,
+                    student.groupName,
+                    student.chinese,
+                    student.math,
+                    student.english,
+                    student.physics,
+                    student.chemistry,
+                    student.politics,
+                    student.history,
+                    student.pe
+                ]);
+            });
+            
+            const academicWs = XLSX.utils.aoa_to_sheet(academicData);
+            XLSX.utils.book_append_sheet(wb, academicWs, '学科成绩');
+            
+            // 创建常规管理表
+            const disciplineData = [];
+            disciplineData.push(['排名', '姓名', '小组', '常规', '寝室', '卫生']);
+            
+            // 按常规管理总分排序
+            allStudents.sort((a, b) => {
+                const aTotal = a.discipline + a.dormitory + a.hygiene;
+                const bTotal = b.discipline + b.dormitory + b.hygiene;
+                return bTotal - aTotal;
+            });
+            
+            // 添加学生数据
+            allStudents.forEach((student, index) => {
+                disciplineData.push([
+                    index + 1,
+                    student.name,
+                    student.groupName,
+                    student.discipline,
+                    student.dormitory,
+                    student.hygiene
+                ]);
+            });
+            
+            const disciplineWs = XLSX.utils.aoa_to_sheet(disciplineData);
+            XLSX.utils.book_append_sheet(wb, disciplineWs, '常规管理');
+            
+            // 导出文件
+            XLSX.writeFile(wb, '班级积分统计.xlsx');
+        }
+
+        // 初始化搜索功能
+        function initSearch(allStudents) {
+            const searchBtn = document.getElementById('search-btn');
+            const searchInput = document.getElementById('search-input');
+            
+            searchBtn.addEventListener('click', function() {
+                const query = searchInput.value.trim();
+                if (query) {
+                    searchStudent(query, allStudents);
+                }
+            });
+            
+            searchInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    const query = searchInput.value.trim();
+                    if (query) {
+                        searchStudent(query, allStudents);
+                    }
+                }
+            });
+        }
+
+        // 搜索学生
+        function searchStudent(name, allStudents) {
+            // 在所有学生中查找
+            const student = allStudents.find(s => s.name === name);
+            
+            const studentDetails = document.getElementById('student-details');
+            
+            if (student) {
+                showStudentDetails(student);
+                
+                // 清空搜索框
+                document.getElementById('search-input').value = '';
+            } else {
+                alert('未找到该学生，请检查姓名是否正确。');
+            }
+        }
+
+        // 初始化模态框
+        function initModals(allStudents) {
+            const loginBtn = document.getElementById('login-btn');
+            const logoutBtn = document.getElementById('logout-btn');
+            const loginModal = document.getElementById('login-modal');
+            const cancelLogin = document.getElementById('cancel-login');
+            const confirmLogin = document.getElementById('confirm-login');
+            
+            const uploadScoresBtn = document.getElementById('upload-scores-btn');
+            const uploadScoresModal = document.getElementById('upload-scores-modal');
+            const cancelUpload = document.getElementById('cancel-upload');
+            const confirmUpload = document.getElementById('confirm-upload');
+            
+            const resetScoresBtn = document.getElementById('reset-scores-btn');
+            const manageMembersBtn = document.getElementById('manage-members-btn');
+            
+            const editCommendationBtn = document.getElementById('edit-commendation-btn');
+            const commendationModal = document.getElementById('commendation-modal');
+            const cancelCommendation = document.getElementById('cancel-commendation');
+            const confirmCommendation = document.getElementById('confirm-commendation');
+            
+            const editNotificationBtn = document.getElementById('edit-notification-btn');
+            const notificationModal = document.getElementById('notification-modal');
+            const cancelNotification = document.getElementById('cancel-notification');
+            const confirmNotification = document.getElementById('confirm-notification');
+            
+            const closeGroupMembersBtn = document.getElementById('close-group-members');
+            const groupMembersModal = document.getElementById('group-members-modal');
+            const saveChangesBtn = document.getElementById('save-changes');
+            const revertChangesBtn = document.getElementById('revert-changes');
+            
+            const closeSubjectScoresBtn = document.getElementById('close-subject-scores');
+            const subjectScoresModal = document.getElementById('subject-scores-modal');
+            
+            const closeGroupCategoryBtn = document.getElementById('close-group-category');
+            const groupCategoryModal = document.getElementById('group-category-modal');
+            
+            const viewAllScoresBtn = document.getElementById('view-all-scores-btn');
+            const exportScoresBtn = document.getElementById('export-scores-btn');
+            const allScoresModal = document.getElementById('all-scores-modal');
+            const closeAllScoresBtn = document.getElementById('close-all-scores');
+            const saveAllChangesBtn = document.getElementById('save-all-changes');
+            const revertAllChangesBtn = document.getElementById('revert-all-changes');
+            
+            const downloadTemplateBtn = document.getElementById('download-template');
+            
+            // 登录模态框
+            loginBtn.addEventListener('click', function() {
+                loginModal.style.display = 'flex';
+            });
+            
+            // 退出按钮
+            logoutBtn.addEventListener('click', function() {
+                adminLogout();
+            });
+            
+            cancelLogin.addEventListener('click', function() {
+                loginModal.style.display = 'none';
+            });
+            
+            confirmLogin.addEventListener('click', function() {
+                const username = document.getElementById('username').value;
+                const password = document.getElementById('password').value;
+                
+                // 简单验证
+                if (username === 'admin' && password === '123456') {
+                    isAdminLoggedIn = true;
+                    alert('登录成功！');
+                    loginModal.style.display = 'none';
+                    
+                    // 显示管理员功能区
+                    document.getElementById('admin-section').style.display = 'block';
+                    
+                    // 更新登录按钮
+                    loginBtn.innerHTML = '<i class="fas fa-user-cog"></i> 管理员';
+                    loginBtn.style.background = 'var(--success-color)';
+                    
+                    // 显示退出按钮
+                    logoutBtn.style.display = 'inline-block';
+                } else {
+                    alert('用户名或密码错误！');
+                }
+            });
+            
+            // 上传成绩模态框
+            uploadScoresBtn.addEventListener('click', function() {
+                uploadScoresModal.style.display = 'flex';
+            });
+            
+            cancelUpload.addEventListener('click', function() {
+                uploadScoresModal.style.display = 'none';
+            });
+            
+            confirmUpload.addEventListener('click', function() {
+                const fileInput = document.getElementById('excel-file');
+                const groupSelect = document.getElementById('upload-group');
+                
+                if (fileInput.files.length === 0) {
+                    alert('请选择Excel文件');
+                    return;
+                }
+                
+                const file = fileInput.files[0];
+                const groupId = groupSelect.value;
+                
+                uploadExcelFile(file, groupId);
+            });
+            
+            // 重置数据按钮
+            resetScoresBtn.addEventListener('click', function() {
+                resetAllScores();
+            });
+            
+            // 组员管理按钮
+            manageMembersBtn.addEventListener('click', function() {
+                const modal = document.createElement('div');
+                modal.className = 'modal';
+                modal.style.display = 'flex';
+                modal.innerHTML = `
+                    <div class="modal-content">
+                        <h2 class="modal-title"><i class="fas fa-user-friends"></i> 选择小组管理组员</h2>
+                        <div class="form-group">
+                            <label>选择小组</label>
+                            <select id="select-group-for-management" style="width: 100%; padding: 10px; background: rgba(10,12,28,0.7); border: 1px solid rgba(0,243,255,0.3); border-radius: 6px; color: var(--text-color);">
+                                ${modifiedGroupsData.map(group => `<option value="${group.id}">${group.name}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div class="modal-actions">
+                            <button class="btn btn-secondary" id="cancel-member-management">取消</button>
+                            <button class="btn btn-primary" id="confirm-member-management">确认</button>
+                        </div>
+                    </div>
+                `;
+                
+                document.body.appendChild(modal);
+                
+                document.getElementById('cancel-member-management').addEventListener('click', function() {
+                    document.body.removeChild(modal);
+                });
+                
+                document.getElementById('confirm-member-management').addEventListener('click', function() {
+                    const groupId = parseInt(document.getElementById('select-group-for-management').value);
+                    const group = modifiedGroupsData.find(g => g.id === groupId);
+                    if (group) {
+                        document.body.removeChild(modal);
+                        showGroupMemberManagement(group);
+                    }
+                });
+                
+                modal.addEventListener('click', function(e) {
+                    if (e.target === modal) {
+                        document.body.removeChild(modal);
+                    }
+                });
+            });
+            
+            // 下载Excel模板
+            downloadTemplateBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                downloadExcelTemplate();
+            });
+            
+            // 编辑表彰内容模态框
+            editCommendationBtn.addEventListener('click', function() {
+                const content = document.getElementById('commendation-content');
+                const items = Array.from(content.querySelectorAll('p')).map(p => p.textContent);
+                document.getElementById('commendation-text').value = items.join('\n');
+                commendationModal.style.display = 'flex';
+            });
+            
+            cancelCommendation.addEventListener('click', function() {
+                commendationModal.style.display = 'none';
+            });
+            
+            confirmCommendation.addEventListener('click', function() {
+                const text = document.getElementById('commendation-text').value;
+                const items = text.split('\n').filter(item => item.trim() !== '');
+                updateCommendationContent(items);
+                commendationModal.style.display = 'none';
+            });
+            
+            // 编辑通知内容模态框
+            editNotificationBtn.addEventListener('click', function() {
+                const content = document.getElementById('notification-content');
+                const items = Array.from(content.querySelectorAll('p')).map(p => p.textContent);
+                document.getElementById('notification-text').value = items.join('\n');
+                notificationModal.style.display = 'flex';
+            });
+            
+            cancelNotification.addEventListener('click', function() {
+                notificationModal.style.display = 'none';
+            });
+            
+            confirmNotification.addEventListener('click', function() {
+                const text = document.getElementById('notification-text').value;
+                const items = text.split('\n').filter(item => item.trim() !== '');
+                updateNotificationContent(items);
+                notificationModal.style.display = 'none';
+            });
+            
+            // 关闭组员详情模态框
+            closeGroupMembersBtn.addEventListener('click', function() {
+                groupMembersModal.style.display = 'none';
+            });
+            
+            // 保存更改
+            saveChangesBtn.addEventListener('click', function() {
+                saveChanges();
+            });
+            
+            // 还原更改
+            revertChangesBtn.addEventListener('click', function() {
+                revertChanges();
+            });
+            
+            // 关闭学科成绩模态框
+            closeSubjectScoresBtn.addEventListener('click', function() {
+                subjectScoresModal.style.display = 'none';
+            });
+            
+            // 关闭小组分类成绩模态框
+            closeGroupCategoryBtn.addEventListener('click', function() {
+                groupCategoryModal.style.display = 'none';
+            });
+            
+            // 查看全班成绩
+            viewAllScoresBtn.addEventListener('click', function() {
+                showAllScores();
+            });
+            
+            // 导出成绩
+            exportScoresBtn.addEventListener('click', function() {
+                exportScores();
+            });
+            
+            // 关闭全班成绩模态框
+            closeAllScoresBtn.addEventListener('click', function() {
+                allScoresModal.style.display = 'none';
+            });
+            
+            // 保存全班成绩更改
+            saveAllChangesBtn.addEventListener('click', function() {
+                saveChanges();
+            });
+            
+            // 还原全班成绩更改
+            revertAllChangesBtn.addEventListener('click', function() {
+                revertChanges();
+            });
+            
+            // 点击模态框外部关闭
+            window.addEventListener('click', function(e) {
+                if (e.target === loginModal) {
+                    loginModal.style.display = 'none';
+                }
+                if (e.target === uploadScoresModal) {
+                    uploadScoresModal.style.display = 'none';
+                }
+                if (e.target === commendationModal) {
+                    commendationModal.style.display = 'none';
+                }
+                if (e.target === notificationModal) {
+                    notificationModal.style.display = 'none';
+                }
+                if (e.target === groupMembersModal) {
+                    groupMembersModal.style.display = 'none';
+                }
+                if (e.target === subjectScoresModal) {
+                    subjectScoresModal.style.display = 'none';
+                }
+                if (e.target === groupCategoryModal) {
+                    groupCategoryModal.style.display = 'none';
+                }
+                if (e.target === allScoresModal) {
+                    allScoresModal.style.display = 'none';
+                }
+                if (e.target === document.getElementById('student-details')) {
+                    document.getElementById('student-details').style.display = 'none';
+                }
+            });
+        }
+
+        // 更新表彰内容
+        function updateCommendationContent(items) {
+            const content = document.getElementById('commendation-content');
+            content.innerHTML = '';
+            
+            items.forEach(item => {
+                const p = document.createElement('p');
+                p.textContent = item;
+                content.appendChild(p);
+            });
+            
+            // 在实际应用中，这里应该将数据保存到服务器
+            localStorage.setItem('commendationData', JSON.stringify(items));
+        }
+
+        // 更新通知内容
+        function updateNotificationContent(items) {
+            const content = document.getElementById('notification-content');
+            content.innerHTML = '';
+            
+            items.forEach(item => {
+                const p = document.createElement('p');
+                p.textContent = item;
+                content.appendChild(p);
+            });
+            
+            // 更新滚动通知
+            const notificationText = items.join(' | ');
+            document.getElementById('notification-marquee').textContent = notificationText;
+            
+            // 在实际应用中，这里应该将数据保存到服务器
+            localStorage.setItem('notificationData', JSON.stringify(items));
+        }
+
+        // 加载表彰和通知内容
+        function loadCommendationAndNotification() {
+            // 从本地存储加载数据，如果没有则使用默认数据
+            const commendationData = JSON.parse(localStorage.getItem('commendationData')) || [
+                "第5组在本次月考中表现优异，获得'学习之星'称号！",
+                "许旖轩同学在数学竞赛中获得一等奖！",
+                "第2组寝室卫生连续三周获得满分！",
+                "李林希同学在英语演讲比赛中获得第二名！"
+            ];
+            
+            const notificationData = JSON.parse(localStorage.getItem('notificationData')) || [
+                "下周将进行期中考试，请同学们认真复习！",
+                "班级卫生值日表已更新，请相关同学注意。",
+                "学校将于下周五举行运动会，请各小组做好准备。",
+                "请各小组长于本周五前提交小组学习计划。"
+            ];
+            
+            updateCommendationContent(commendationData);
+            updateNotificationContent(notificationData);
+        }
+
+        // 更新时间显示
+        function updateTime() {
+            const now = new Date();
+            const timeString = now.toLocaleString('zh-CN', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                weekday: 'long'
+            });
+            
+            document.getElementById('current-time').textContent = timeString;
+        }
+
+        // 更新中考倒计时
+        function updateCountdown() {
+            const examDate = new Date('2026-06-13');
+            const now = new Date();
+            const diff = examDate - now;
+            
+            if (diff > 0) {
+                const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+                const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+                
+                document.getElementById('countdown').textContent = 
+                    `距离中考: ${days}天${hours}时${minutes}分${seconds}秒`;
+            } else {
+                document.getElementById('countdown').textContent = '中考已结束！';
+            }
+        }
+    </script>
+</body>
+</html>
